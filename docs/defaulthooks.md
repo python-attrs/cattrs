@@ -31,7 +31,7 @@ ValueError: invalid literal for int() with base 10: 'not-an-int'
 ```
 
 Coercion is performed for performance and compatibility reasons.
-Any of these hooks can be overriden if pure validation is required instead.
+Any of these hooks can be overridden if pure validation is required instead.
 
 ```{doctest}
 >>> c = Converter()
@@ -270,7 +270,7 @@ _cattrs_ will be able to structure it by default.
 Homogeneous and heterogeneous tuples can be structured from iterable objects.
 Heterogeneous tuples require an iterable with the number of elements matching the number of type parameters exactly.
 
-Heterogenous tuples use:
+Heterogeneous tuples use:
 
 - `typing.Tuple[A, B, C, D]`
 - `tuple[A, B, C, D]`
@@ -297,7 +297,7 @@ When unstructuring, heterogeneous tuples unstructure into tuples since it's fast
 ```
 
 ```{note}
-Structuring heterogenous tuples are not supported by the BaseConverter.
+Structuring heterogeneous tuples are not supported by the BaseConverter.
 ```
 
 ```{versionchanged} 25.2.0
@@ -680,7 +680,7 @@ Additionally, `typing.Annotated` types containing `cattrs.override()` are recogn
 ### Type Aliases
 
 [Type aliases](https://docs.python.org/3/library/typing.html#type-aliases) are supported on Python 3.12+ and are handled according to the rules for their underlying type.
-Their hooks can also be overriden using [](customizing.md#predicate-hooks).
+Their hooks can also be overridden using [](customizing.md#predicate-hooks).
 
 ```{warning}
 Type aliases using [`typing.TypeAlias`](https://docs.python.org/3/library/typing.html#typing.TypeAlias) aren't supported since there is no way at runtime to distinguish them from their underlying types.
@@ -717,7 +717,7 @@ datetime.datetime(2022, 1, 1, 0, 0)
 ### `typing.NewType`
 
 [NewTypes](https://docs.python.org/3/library/typing.html#newtype) are supported and are handled according to the rules for their underlying type.
-Their hooks can also be overriden using {meth}`Converter.register_structure_hook() <cattrs.BaseConverter.register_structure_hook>`.
+Their hooks can also be overridden using {meth}`Converter.register_structure_hook() <cattrs.BaseConverter.register_structure_hook>`.
 
 ```{doctest}
 

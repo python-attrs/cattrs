@@ -338,7 +338,7 @@ Using the `omit` override will simply skip the attribute completely when generat
 
 By default, the generators will determine the right un/structure hook for each attribute of a class at time of generation according to the type of each individual attribute.
 
-This process can be overriden by passing in the desired un/structure hook manually.
+This process can be overridden by passing in the desired un/structure hook manually.
 
 ```{doctest}
 
@@ -436,7 +436,7 @@ ExampleClass(klass=1)
 ```
 
 These customizations are automatically recognized by every {class}`Converter <cattrs.Converter>`.
-They can still be overriden explicitly, see [](#custom-un-structuring-hooks).
+They can still be overridden explicitly, see [](#custom-un-structuring-hooks).
 
 ```{attention}
 One of the fundamental [design decisions](why.md#design-decisions) of _cattrs_ is that serialization rules should be separate from the models themselves;
