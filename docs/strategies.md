@@ -35,7 +35,7 @@ A(a=1)
 ```
 
 By default, the tag field name is `_type` and the tag value is the class name of the union member.
-Both the field name and value can be overriden.
+Both the field name and value can be overridden.
 
 The `tag_generator` parameter is a one-argument callable that will be called with every member of the union to generate a mapping of tag values to union members.
 Here are some common `tag_generator` uses:
