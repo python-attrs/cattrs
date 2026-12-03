@@ -75,10 +75,11 @@ def test_multiple_types():
         c.unstructure("1", unstructure_as=int)
 
 
-def test_only_concrete_types():
+@pytest.mark.parametrize("invalid", [list[int], int | str, 42])
+def test_only_concrete_types(invalid):
     c = Converter()
     with pytest.raises(TypeError, match="concrete runtime class"):
-        validate_unstructure(c, Flavor, list[int])
+        validate_unstructure(c, Flavor, invalid)
     with pytest.raises(AttributeError):
         c.unstructure(Site("simple"))
 
@@ -91,7 +92,7 @@ def test_related_types_preserve_original_hooks():
     expected = c.get_unstructure_hook(Number)(Number.ONE)
     validate_unstructure(c, int, Number)
     assert c.unstructure(Number.ONE, unstructure_as=Number) == expected
-    with pytest.raises(TypeError, match="Expected .*Number, got int"):
+    with pytest.raises(TypeError, match=r"Expected .*Number, got int"):
         c.unstructure(1, unstructure_as=Number)
 
 
@@ -158,7 +159,7 @@ def test_typed_enum_preserves_value_hook():
     c.register_unstructure_hook(int, lambda value: str(value))
     validate_unstructure(c, TypedNumber)
     assert c.unstructure(TypedNumber.ONE) == "1"
-    with pytest.raises(TypeError, match="Expected .*TypedNumber, got int"):
+    with pytest.raises(TypeError, match=r"Expected .*TypedNumber, got int"):
         c.unstructure(1, unstructure_as=TypedNumber)
 
 

@@ -1,7 +1,7 @@
 """Opt-in type validation when unstructuring values."""
 
 from collections.abc import Callable
-from typing import Any
+from typing import Any, get_origin
 
 from typing_extensions import is_protocol, is_typeddict
 
@@ -11,7 +11,9 @@ from ..converters import BaseConverter
 def _checked_hook(cl: type, hook: Callable[[Any], Any]) -> Callable[[Any], Any]:
     def checked(value: Any) -> Any:
         if not isinstance(value, cl):
-            raise TypeError(f"Expected {cl.__qualname__}, got {type(value).__qualname__}")
+            raise TypeError(
+                f"Expected {cl.__qualname__}, got {type(value).__qualname__}"
+            )
         return hook(value)
 
     return checked
@@ -33,7 +35,8 @@ def validate_unstructure(converter: BaseConverter, *types: type) -> None:
     """
     for cl in types:
         if (
-            not isinstance(cl, type)
+            get_origin(cl) is not None
+            or not isinstance(cl, type)
             or cl is Any
             or is_protocol(cl)
             or is_typeddict(cl)
