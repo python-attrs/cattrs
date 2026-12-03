@@ -4,6 +4,38 @@ _cattrs_ ships with a number of _strategies_ for customizing un/structuring beha
 
 Strategies are prepackaged, high-level patterns for quickly and easily applying complex customizations to a converter.
 
+## Opt-in Unstructure Validation
+
+_Found at {py:func}`cattrs.strategies.validate_unstructure`._
+
+By default, unstructuring assumes the input matches the declared types.
+Enable validation for selected runtime classes when additional checks are useful, for example in tests or debug configurations.
+Existing hooks for the selected types continue to handle valid values.
+
+```{doctest}
+>>> from enum import Enum
+>>> from attrs import define
+>>> from cattrs import Converter
+>>> from cattrs.strategies import validate_unstructure
+>>> class Flavor(Enum):
+...     SIMPLE = "simple"
+>>> @define
+... class Site:
+...     flavor: Flavor
+>>> converter = Converter()
+>>> validate_unstructure(converter, Flavor)
+>>> converter.unstructure(Site(Flavor.SIMPLE))
+{'flavor': 'simple'}
+>>> converter.unstructure(Site("simple"))
+Traceback (most recent call last):
+...
+TypeError: Expected Flavor, got str
+```
+
+Register custom hooks first, then apply the strategy before generating or retaining hooks for containing classes.
+The checks use `isinstance`, accept subclasses, and follow the converter's normal class-based hook dispatch rules.
+This strategy does not validate arbitrary generic types or recursively validate every field of an object.
+
 ## Tagged Unions Strategy
 
 _Found at {py:func}`cattrs.strategies.configure_tagged_union`._
