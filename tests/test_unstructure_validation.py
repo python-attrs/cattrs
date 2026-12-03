@@ -147,3 +147,23 @@ def test_subclass_accepted():
     c.register_unstructure_hook(Parent, lambda _: "parent")
     validate_unstructure(c, Parent)
     assert c.unstructure(Child(), unstructure_as=Parent) == "parent"
+
+
+def test_typed_enum_preserves_value_hook():
+    class TypedNumber(Enum):
+        _value_: int
+        ONE = 1
+
+    c = Converter()
+    c.register_unstructure_hook(int, lambda value: str(value))
+    validate_unstructure(c, TypedNumber)
+    assert c.unstructure(TypedNumber.ONE) == "1"
+    with pytest.raises(TypeError, match="Expected .*TypedNumber, got int"):
+        c.unstructure(1, unstructure_as=TypedNumber)
+
+
+def test_empty_selection_leaves_hooks_unchanged():
+    c = Converter()
+    original = c.get_unstructure_hook(Flavor)
+    validate_unstructure(c)
+    assert c.get_unstructure_hook(Flavor) is original
