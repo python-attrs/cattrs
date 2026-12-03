@@ -54,6 +54,7 @@ Have a look at [*Why *cattrs*?*](https://catt.rs/en/latest/why.html) for more ex
 - Enumeration instances are converted to their values.
 - Other types are let through without conversion. This includes types such as integers, dictionaries, lists and instances of non-_attrs_ classes.
 - Custom converters for any type can be registered using `register_unstructure_hook`.
+- Optional type validation when unstructuring selected runtime classes is available through `cattrs.strategies.validate_unstructure`.
 
 
 ### Recursive Structuring
