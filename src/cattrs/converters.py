@@ -9,7 +9,7 @@ from enum import Enum
 from inspect import Signature
 from inspect import signature as inspect_signature
 from pathlib import Path
-from typing import Any, Optional, Tuple, TypeVar, overload
+from typing import Any, ForwardRef, Optional, Tuple, TypeVar, overload
 
 from attrs import Attribute, resolve_types
 from attrs import has as attrs_has
@@ -556,6 +556,10 @@ class BaseConverter:
         elif get_newtype_base(cl) is not None:
             # This is a newtype, so we handle it specially.
             self._structure_func.register_func_list([(lambda t: t is cl, func)])
+        elif isinstance(cl, ForwardRef) or (
+            AnnotationForwardRef is not None and isinstance(cl, AnnotationForwardRef)
+        ):
+            self._structure_func.register_func_list([(lambda t: t == cl, func)])
         else:
             self._structure_func.register_cls_list([(cl, func)])
         return None
