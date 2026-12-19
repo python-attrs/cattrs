@@ -384,8 +384,13 @@ def make_dict_unstructure_fn(
             and not _cattrs_omit_if_default
             and not _cattrs_include_init_false
             and use_alias_from_converter
+            and not any(
+                _annotated_override_or_default(a.type, neutral) != neutral
+                for a in attrs
+            )
         ):
-            # No customizations were requested, so the converter may have a
+            # No customizations were requested (including field-level
+            # `Annotated` overrides), so the converter may have a
             # better hook for `cl` than the one we would generate (for example
             # a method picked up by `cattrs.strategies.use_class_methods`, or a
             # hook registered directly for `cl`); prefer it so hook factories
