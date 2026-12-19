@@ -15,6 +15,8 @@ Our backwards-compatibility policy can be found [here](https://github.com/python
 
 - Fix string enum serialization in the tomlkit converter with tomlkit 0.15.3 and later.
   ([#842](https://github.com/python-attrs/cattrs/issues/842))
+- Fix generic PEP 695 type aliases being unstructured without their type arguments, which left nested values unconverted; the arguments are now substituted into the alias value, as they already were when structuring.
+  ([#838](https://github.com/python-attrs/cattrs/issues/838))
 
 - Fix the msgspec converter passing typed deques directly to the encoder, which cannot serialize them. Deques are now unstructured into lists, including when nested in attrs classes or dataclasses.
   ([#818](https://github.com/python-attrs/cattrs/issues/818) [#819](https://github.com/python-attrs/cattrs/pull/819))

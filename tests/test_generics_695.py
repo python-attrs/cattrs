@@ -116,3 +116,41 @@ def test_generic_type_alias(converter: BaseConverter):
     type Gen2[K, V] = dict[K, V]
 
     assert converter.structure({"a": "1"}, Gen2[str, int]) == {"a": 1}
+
+
+def test_generic_type_alias_unstructure(converter: BaseConverter):
+    """Generic type aliases apply their type arguments when unstructuring."""
+
+    @define
+    class Point:
+        x: int
+
+    type Gen[T] = T
+    type Registry[K, V] = dict[K, V]
+    type Pair[T] = tuple[T, T]
+
+    assert converter.unstructure(Point(1), Gen[Point]) == {"x": 1}
+    assert converter.unstructure({"a": Point(1)}, Registry[str, Point]) == {
+        "a": {"x": 1}
+    }
+
+    @define
+    class Shape:
+        points: Registry[str, Point]
+
+    assert converter.unstructure(Shape({"a": Point(1)})) == {"points": {"a": {"x": 1}}}
+
+    if isinstance(converter, Converter):
+        # Heterogeneous tuples are only supported on a Converter.
+        assert converter.unstructure((Point(1), Point(2)), Pair[Point]) == (
+            {"x": 1},
+            {"x": 2},
+        )
+
+        @define
+        class Corners:
+            corners: Pair[Point]
+
+        assert converter.unstructure(Corners((Point(1), Point(2)))) == {
+            "corners": ({"x": 1}, {"x": 2})
+        }

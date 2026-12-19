@@ -7,13 +7,18 @@ from typing import TYPE_CHECKING, Any
 
 from ._compat import is_generic
 from ._generics import deep_copy_with
-from .dispatch import StructureHook
+from .dispatch import StructureHook, UnstructureHook
 from .gen._generics import generate_mapping
 
 if TYPE_CHECKING:
     from .converters import BaseConverter
 
-__all__ = ["get_type_alias_base", "is_type_alias", "type_alias_structure_factory"]
+__all__ = [
+    "get_type_alias_base",
+    "is_type_alias",
+    "type_alias_structure_factory",
+    "type_alias_unstructure_factory",
+]
 
 if sys.version_info >= (3, 12):
     from types import GenericAlias
@@ -41,15 +46,26 @@ def get_type_alias_base(type: Any) -> Any:
     return type.__value__
 
 
-def type_alias_structure_factory(type: Any, converter: BaseConverter) -> StructureHook:
+def _resolve_type_alias(type: Any) -> Any:
+    """Substitute a generic alias's type arguments into its value."""
     base = get_type_alias_base(type)
     if is_generic(type):
         mapping = generate_mapping(type)
-        if base.__name__ in mapping:
+        if getattr(base, "__name__", None) in mapping:
             # Probably just type T = T
-            base = mapping[base.__name__]
-        else:
-            base = deep_copy_with(base, mapping)
+            return mapping[base.__name__]
+        return deep_copy_with(base, mapping)
+    return base
+
+
+def type_alias_unstructure_factory(
+    type: Any, converter: BaseConverter
+) -> UnstructureHook:
+    return converter.get_unstructure_hook(_resolve_type_alias(type))
+
+
+def type_alias_structure_factory(type: Any, converter: BaseConverter) -> StructureHook:
+    base = _resolve_type_alias(type)
     res = converter.get_structure_hook(base)
     if res == converter._structure_call:
         # we need to replace the type arg of `structure_call`
