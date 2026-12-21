@@ -1,3 +1,4 @@
+import sys
 from collections.abc import Callable
 from enum import Enum
 from typing import TYPE_CHECKING, Any
@@ -16,6 +17,13 @@ def enum_unstructure_factory(
     """
     if "_value_" in type.__annotations__:
         return lambda e: converter.unstructure(e.value)
+
+    if sys.implementation.name != "pypy" and all(
+        "value" not in c.__dict__ for c in type.__mro__ if c is not Enum
+    ):
+        # `Enum.value` returns `_value_`, so CPython can skip the property.
+        # PyPy is already fast here, and the check makes it a bit slower.
+        return lambda e: e._value_ if e.__class__ is type else e.value
 
     return lambda e: e.value
 

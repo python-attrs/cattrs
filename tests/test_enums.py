@@ -63,6 +63,28 @@ def test_unstructure_complex_enum() -> None:
     assert converter.unstructure(ComplexEnum.AE) == (0, "E")
 
 
+class ValuePropertyEnum(Enum):
+    A = 1
+
+    @property
+    def value(self):
+        return self._value_ * 10
+
+
+class ValueMemberEnum(Enum):
+    value = 1
+    other = 2
+
+
+def test_unstructure_enum_value_overrides() -> None:
+    """Enums that override `value` are unstructured through it."""
+    converter = BaseConverter()
+    assert converter.unstructure(ValuePropertyEnum.A) == 10
+    assert converter.unstructure(ValueMemberEnum.value) == 1
+    assert converter.unstructure(ValueMemberEnum.other) == 2
+    assert converter.unstructure([ValuePropertyEnum.A], list[ValuePropertyEnum]) == [10]
+
+
 def test_structure_complex_enum() -> None:
     converter = BaseConverter()
     assert converter.structure(0, SimpleEnum) == SimpleEnum.A
