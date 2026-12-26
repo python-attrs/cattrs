@@ -19,7 +19,7 @@ from .._compat import (
     is_generic,
 )
 from .._generics import deep_copy_with
-from ..dispatch import UnstructureHook
+from ..dispatch import StructureHook, UnstructureHook
 from ..errors import (
     AttributeValidationNote,
     ClassValidationError,
@@ -1085,6 +1085,8 @@ def mapping_structure_factory(
     key_type=NOTHING,
     val_type=NOTHING,
     detailed_validation: bool | Literal["from_converter"] = "from_converter",
+    *,
+    _key_handler: StructureHook | None = None,
 ) -> SimpleStructureHook[Mapping[Any, Any], T]:
     """Generate a specialized structure function for a mapping."""
     fn_name = "structure_mapping"
@@ -1118,8 +1120,10 @@ def mapping_structure_factory(
 
         is_bare_dict = val_type in ANIES and key_type in ANIES
         if not is_bare_dict:
-            # We can do the dispatch here and now.
-            key_handler = converter.get_structure_hook(key_type, cache_result=False)
+            # A key-specific hook keeps the declared key type in validation errors.
+            key_handler = _key_handler
+            if key_handler is None:
+                key_handler = converter.get_structure_hook(key_type, cache_result=False)
             if key_handler == converter._structure_call:
                 key_handler = key_type
 
