@@ -15,7 +15,7 @@ from .._compat import is_mapping, is_subclass
 from ..converters import BaseConverter, Converter
 from ..fns import identity
 from ..strategies import configure_union_passthrough
-from . import validate_datetime, wrap
+from . import configure_mapping_key_hooks, validate_datetime, wrap
 
 __all__ = ["TomlkitConverter", "configure_converter", "make_converter"]
 
@@ -84,6 +84,7 @@ def configure_converter(converter: BaseConverter):
     converter.register_structure_hook(
         date, lambda v, _: v if isinstance(v, date) else date.fromisoformat(v)
     )
+    configure_mapping_key_hooks(converter, datetime_keys=True)
     configure_union_passthrough(
         Union[str, String, bool, int, Integer, float, Float], converter
     )

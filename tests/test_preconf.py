@@ -1,13 +1,27 @@
 # ruff: noqa: PLC0415
 import sys
 import time
+from collections import defaultdict
 from collections.abc import Callable, Iterator, Set
 from datetime import date, datetime, timezone
+from decimal import Decimal
 from enum import Enum, IntEnum, unique
 from json import dumps as json_dumps
 from json import loads as json_loads
 from platform import python_implementation
-from typing import Any, Dict, Final, List, Literal, NamedTuple, NewType, Union
+from typing import (
+    Any,
+    Dict,
+    Final,
+    Generic,
+    List,
+    Literal,
+    NamedTuple,
+    NewType,
+    TypedDict,
+    TypeVar,
+    Union,
+)
 
 import pytest
 from attrs import define, field, fields
@@ -34,7 +48,7 @@ from hypothesis.strategies import (
     text,
 )
 
-from cattrs import Converter
+from cattrs import Converter, IterableValidationError, transform_error
 from cattrs._compat import (
     Counter,
     FrozenSet,
@@ -45,6 +59,7 @@ from cattrs._compat import (
     Sequence,
     TupleSubscriptable,
 )
+from cattrs.errors import CattrsError
 from cattrs.fns import identity
 from cattrs.preconf.bson import make_converter as bson_make_converter
 from cattrs.preconf.json import make_converter as json_make_converter
@@ -1111,6 +1126,172 @@ def test_literal_dicts_msgspec():
 def test_literal_dicts_tomllib():
     """Dicts with keys that aren't subclasses of `type` work."""
     test_literal_dicts(tomllib_make_converter)
+
+
+# These converters stringify keys themselves. JSON and ujson do it in the encoder.
+stringifying_converters = [
+    pytest.param(bson_make_converter, id="bson"),
+    pytest.param(tomlkit_make_converter, id="tomlkit"),
+    pytest.param(tomllib_make_converter, id="tomllib"),
+    pytest.param(
+        None if NO_ORJSON else orjson_make_converter,
+        marks=pytest.mark.skipif(NO_ORJSON, reason="orjson not available"),
+        id="orjson",
+    ),
+]
+
+
+@pytest.mark.parametrize("converter_factory", stringifying_converters)
+def test_typeddict_extra_fields(converter_factory):
+    """Extra fields of a TypedDict subtype also need to be unstructured."""
+
+    class Row(TypedDict):
+        number: int
+
+    class TaggedRow(Row):
+        tags: set[str]
+
+    converter = converter_factory()
+    raw = converter.dumps(TaggedRow(number=1, tags={"tag"}), Row)
+    assert converter.loads(raw, dict) == {"number": 1, "tags": ["tag"]}
+
+
+@pytest.mark.parametrize("converter_factory", stringifying_converters)
+def test_mapping_keys_skip_bool_fallback(converter_factory):
+    """Stringifying a key or omitting a field doesn't need a bool value hook."""
+
+    class Row(TypedDict, total=False):
+        flag: bool
+        number: int
+
+    converter = converter_factory(
+        unstructure_fallback_factory={int: identity}.__getitem__
+    )
+    assert converter.loads(converter.dumps({True: 1}), dict) == {"True": 1}
+    assert converter.loads(converter.dumps({"number": 1}, Row), dict) == {"number": 1}
+
+
+string_key_converters = pytest.mark.parametrize(
+    "converter_factory",
+    [
+        *stringifying_converters,
+        pytest.param(json_make_converter, id="json"),
+        pytest.param(ujson_make_converter, id="ujson"),
+    ],
+)
+
+
+@string_key_converters
+def test_copied_mapping_fallback(converter_factory):
+    """Both fallback factories still apply to mapping values on a copy."""
+    converter = converter_factory(
+        unstructure_fallback_factory={Decimal: str, bool: identity}.__getitem__,
+        structure_fallback_factory={Decimal: lambda v, _: Decimal(v)}.__getitem__,
+    ).copy()
+    amount = Decimal("9007199254740993.00")
+    raw = converter.dumps({"amount": amount})
+    assert converter.loads(raw, dict) == {"amount": str(amount)}
+    raw = converter.dumps({False: amount}, dict[bool, Decimal])
+    assert converter.loads(raw, dict[bool, Decimal]) == {False: amount}
+
+
+@string_key_converters
+@pytest.mark.parametrize("detailed_validation", [True, False])
+def test_mapping_keys_roundtrip(converter_factory, detailed_validation: bool):
+    """Both boolean keys and the datetime offset survive serialization."""
+
+    @define
+    class Example:
+        flags: dict[bool, int]
+        times: dict[datetime, int]
+
+    converter = converter_factory(detailed_validation=detailed_validation)
+    original = Example(
+        {True: 1, False: 2}, {datetime(2024, 1, 2, tzinfo=timezone.utc): 3}
+    )
+    assert converter.loads(converter.dumps(original), Example) == original
+
+
+@string_key_converters
+def test_custom_mapping_keys(converter_factory):
+    """Use the copy's own hooks for both keys and values."""
+    converter = converter_factory().copy(detailed_validation=False)
+    converter.register_structure_hook(str, lambda v, _: v.upper())
+    assert converter.structure({"false": "value"}, dict[bool, str]) == {False: "VALUE"}
+
+    converter.register_structure_hook(bool, lambda v, _: {"yes": True, "no": False}[v])
+    converter.register_structure_hook(datetime, lambda v, t: t.strptime(v, "%d/%m/%Y"))
+    assert converter.structure({"no": "value"}, dict[bool, str]) == {False: "VALUE"}
+    assert converter.structure({"02/01/2024": 1}, dict[datetime, int]) == {
+        datetime(2024, 1, 2): 1
+    }
+
+
+@string_key_converters
+@pytest.mark.skipif(sys.version_info < (3, 11), reason="Generic TypedDicts need 3.11+")
+def test_generic_typeddict_keys(converter_factory: Callable[..., Converter]):
+    """A generic TypedDict keeps its field names and required fields."""
+    T = TypeVar("T")
+    U = TypeVar("U")
+
+    class Row(TypedDict, Generic[T, U]):
+        flag: T
+        value: U
+
+    converter = converter_factory(detailed_validation=False)
+    row = {"flag": False, "value": 1}
+    assert converter.structure(row, Row[bool, int]) == row
+    with pytest.raises(KeyError, match="flag"):
+        converter.structure({"value": 1}, Row[bool, int])
+
+
+def test_bool_mapping_types():
+    """Preserve the mapping type and its value conversions."""
+    converter = json_make_converter()
+    assert converter.structure({"false": "2"}, Mapping[bool, int]) == {False: 2}
+    counts = converter.structure({"false": "2"}, Counter[bool])
+    assert isinstance(counts, Counter)
+    assert counts == {False: 2}
+    flags = converter.structure({"true": "1"}, defaultdict[bool, int])
+    assert flags.default_factory is int
+    assert flags == {True: 1}
+
+
+def test_datetime_mapping_values_still_require_native_datetimes():
+    """TOML's datetime validator still applies to mapping values."""
+    converter = tomllib_make_converter(detailed_validation=False)
+    dt = datetime(2024, 1, 2)
+    assert converter.structure({dt: dt}, dict[datetime, datetime]) == {dt: dt}
+    assert converter.structure({str(dt): dt}, dict[datetime, datetime]) == {dt: dt}
+    with pytest.raises(CattrsError, match="Expected datetime"):
+        converter.structure({str(dt): str(dt)}, dict[datetime, datetime])
+
+
+@pytest.mark.parametrize(
+    ("key_type", "valid_key"), [(bool, "false"), (datetime, "2024-01-02T03:04:05")]
+)
+def test_mapping_key_validation(key_type: type, valid_key: str):
+    """Detailed errors identify the original keys and the declared target types."""
+    converter = tomllib_make_converter(detailed_validation=True)
+    with pytest.raises(IterableValidationError) as exc:
+        converter.structure({"invalid": 1, valid_key: "bad value"}, dict[key_type, int])
+
+    assert transform_error(exc.value) == [
+        f"invalid value for type, expected {key_type.__name__} @ $['invalid']",
+        f"invalid value for type, expected int @ $[{valid_key!r}]",
+    ]
+
+
+def test_bool_mapping_key_destringifies_both_cases():
+    """Bool keys accept both spellings while values keep bool() semantics."""
+    converter = json_make_converter(detailed_validation=False)
+    for true, false in ((True, False), ("True", "False"), ("true", "false")):
+        assert converter.structure({true: "", false: "False"}, dict[bool, bool]) == {
+            True: False,
+            False: True,
+        }
+    with pytest.raises(ValueError, match="Cannot structure"):
+        converter.structure({"not a bool": 1}, dict[bool, int])
 
 
 @pytest.fixture

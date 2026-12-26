@@ -187,6 +187,7 @@ class MultiStrategyDispatch(Generic[Hook]):
         return self._function_dispatch.get_num_fns()
 
     def copy_to(self, other: MultiStrategyDispatch, skip: int = 0) -> None:
+        other._fallback_factory = self._fallback_factory
         self._function_dispatch.copy_to(other._function_dispatch, skip=skip)
         for cls, fn in self._single_dispatch.registry.items():
             other._single_dispatch.register(cls, fn)

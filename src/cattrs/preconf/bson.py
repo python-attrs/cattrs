@@ -16,6 +16,8 @@ from ..fns import identity
 from ..literals import is_literal_containing_enums
 from ..strategies import configure_union_passthrough
 from . import (
+    configure_mapping_key_hooks,
+    is_mapping_for_key_conversion,
     is_primitive_enum,
     literals_with_enums_unstructure_factory,
     validate_datetime,
@@ -97,7 +99,10 @@ def configure_converter(converter: BaseConverter):
 
     converter.register_structure_hook(Base85Bytes, lambda v, _: b85decode(v))
     converter.register_unstructure_hook_factory(is_mapping, gen_unstructure_mapping)
-    converter.register_structure_hook_factory(is_mapping, gen_structure_mapping)
+    converter.register_structure_hook_factory(
+        is_mapping_for_key_conversion, gen_structure_mapping
+    )
+    configure_mapping_key_hooks(converter, datetime_keys=True)
 
     converter.register_structure_hook(ObjectId, lambda v, _: ObjectId(v))
     configure_union_passthrough(

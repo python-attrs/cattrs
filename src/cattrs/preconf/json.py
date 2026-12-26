@@ -13,7 +13,12 @@ from ..converters import BaseConverter, Converter
 from ..fns import identity
 from ..literals import is_literal_containing_enums
 from ..strategies import configure_union_passthrough
-from . import is_primitive_enum, literals_with_enums_unstructure_factory, wrap
+from . import (
+    configure_mapping_key_hooks,
+    is_primitive_enum,
+    literals_with_enums_unstructure_factory,
+    wrap,
+)
 
 __all__ = ["JsonConverter", "configure_converter", "make_converter"]
 
@@ -61,6 +66,7 @@ def configure_converter(converter: BaseConverter) -> None:
         is_literal_containing_enums, literals_with_enums_unstructure_factory
     )
     converter.register_unstructure_hook_factory(is_primitive_enum, lambda _: identity)
+    configure_mapping_key_hooks(converter)
     configure_union_passthrough(Union[str, bool, int, float, None], converter)
 
 
