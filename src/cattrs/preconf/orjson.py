@@ -1,4 +1,12 @@
-"""Preconfigured converters for orjson."""
+"""Preconfigured converters for orjson.
+
+.. warning::
+
+   The upstream ``orjson`` package has unpatched critical vulnerabilities.
+   Use :mod:`cattrs.preconf.msgspec` for fast JSON serialization, or
+   ``meteorjson`` as a temporarily maintained drop-in replacement for
+   ``orjson`` during migration.
+"""
 
 from base64 import b85decode, b85encode
 from collections.abc import Set

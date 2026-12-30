@@ -2,11 +2,11 @@
 
 The {mod}`cattrs.preconf` package contains factories for preconfigured converters, specifically adjusted for particular serialization libraries.
 
-For example, to get a converter configured for _orjson_:
+For example, to get a converter configured for _msgspec_:
 
 ```{doctest}
 
->>> from cattrs.preconf.orjson import make_converter
+>>> from cattrs.preconf.msgspec import make_converter
 
 >>> converter = make_converter() # Takes the same parameters as the `cattrs.Converter`
 ```
@@ -15,7 +15,7 @@ Converters obtained this way can be customized further, just like any other conv
 
 For compatibility and performance reasons, these converters are usually configured to unstructure differently than ordinary `Converters`.
 A couple of examples:
-* the {class}`_orjson_ converter <cattrs.preconf.orjson.OrjsonConverter>` is configured to pass `datetime` instances unstructured since _orjson_ can handle them faster.
+* the {class}`_msgpack_ converter <cattrs.preconf.msgpack.MsgpackConverter>` is configured to serialize `datetime` instances as UNIX timestamp floats.
 * the {class}`_msgspec_ JSON converter <cattrs.preconf.msgspec.MsgspecJsonConverter>` is configured to pass through some dataclasses and _attrs_classes,
 if the output is identical to what normal unstructuring would have produced, since _msgspec_ can handle them faster.
 
@@ -59,7 +59,7 @@ $ pip install cattrs[ujson]
 $ uv add cattrs[msgspec]
 
 # Using pdm
-$ pdm add cattrs[orjson]
+$ pdm add cattrs[cbor2]
 
 # Using poetry
 $ poetry add --extras tomlkit cattrs
@@ -76,6 +76,10 @@ Bytes are serialized as base 85 strings. Counters are serialized as dictionaries
 ## _orjson_
 
 Found at {mod}`cattrs.preconf.orjson`.
+
+```{warning}
+The upstream _orjson_ package has [unpatched critical vulnerabilities](https://blog.trailofbits.com/2026/12/10/unpatched-critical-vulnerabilities-in-orjson/). Use {mod}`cattrs.preconf.msgspec` for fast JSON serialization. If you need a drop-in replacement for _orjson_ during migration, [`meteorjson`](https://github.com/trailofbits/meteorjson) is a temporarily maintained fork with planned support through May 2027.
+```
 
 Bytes are un/structured as base 85 strings.
 Sets are unstructured into lists, and structured back into sets.
