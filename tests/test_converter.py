@@ -5,6 +5,7 @@ from typing import (
     Annotated,
     Any,
     Deque,
+    ForwardRef,
     FrozenSet,
     List,
     MutableSequence,
@@ -834,6 +835,23 @@ def test_decorators(converter: BaseConverter):
         return Test(**value)
 
     assert converter.structure({"a": 5}, Test) == Test(6)
+
+
+@pytest.mark.parametrize("use_decorator", [False, True], ids=["explicit", "decorator"])
+def test_register_structure_hook_for_forward_ref(
+    converter: BaseConverter, use_decorator: bool
+):
+    target = ForwardRef("CustomType")
+
+    def structure_hook(value, _) -> target:
+        return int(value) + 1
+
+    if use_decorator:
+        assert converter.register_structure_hook(structure_hook) is structure_hook
+    else:
+        converter.register_structure_hook(target, structure_hook)
+
+    assert converter.structure("41", ForwardRef("CustomType")) == 42
 
 
 def test_hook_factory_decorators(converter: BaseConverter):
