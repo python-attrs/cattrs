@@ -13,6 +13,8 @@ Our backwards-compatibility policy can be found [here](https://github.com/python
 
 ## NEXT
 
+- {func}`configure_union_passthrough <cattrs.strategies.configure_union_passthrough>` keeps PEP 695 type aliases that have a dedicated structure hook in spillover, so the hook still runs when the alias appears inside a passthrough union (for example ``Trimmed | int``).
+  ([#797](https://github.com/python-attrs/cattrs/issues/797))
 - Fix string enum serialization in the tomlkit converter with tomlkit 0.15.3 and later.
   ([#842](https://github.com/python-attrs/cattrs/issues/842))
 
